@@ -48,6 +48,10 @@
     return Math.max(min, Math.min(max, val));
   }
 
+  function isValidDateKey(key) {
+    return typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key);
+  }
+
   // =============================================
   // DATA LAYER (localStorage)
   // =============================================
@@ -68,26 +72,38 @@
     getAllEntries() {
       try {
         const raw = localStorage.getItem(KEYS.ENTRIES);
-        return raw ? JSON.parse(raw) : {};
+        const parsed = raw ? JSON.parse(raw) : null;
+        const safe = Object.create(null);
+        if (parsed && typeof parsed === 'object') {
+          Object.keys(parsed).forEach((k) => {
+            if (isValidDateKey(k)) {
+              safe[k] = parsed[k];
+            }
+          });
+        }
+        return safe;
       } catch {
-        return {};
+        return Object.create(null);
       }
     },
 
     getEntriesForDate(dateKey) {
+      if (!isValidDateKey(dateKey)) return [];
       const all = this.getAllEntries();
       return all[dateKey] || [];
     },
 
     saveEntry(entry) {
-      const all = this.getAllEntries();
       const dateKey = entry.date;
+      if (!isValidDateKey(dateKey)) return;
+      const all = this.getAllEntries();
       if (!all[dateKey]) all[dateKey] = [];
       all[dateKey].push(entry);
       localStorage.setItem(KEYS.ENTRIES, JSON.stringify(all));
     },
 
     deleteEntry(dateKey, entryId) {
+      if (!isValidDateKey(dateKey)) return;
       const all = this.getAllEntries();
       if (all[dateKey]) {
         all[dateKey] = all[dateKey].filter((e) => e.id !== entryId);
@@ -264,9 +280,11 @@
       totalProtein += p;
       totalCarbs += c;
       totalFat += f;
-      mealTotals[e.meal] = (mealTotals[e.meal] || 0) + cals;
-      if (!mealEntries[e.meal]) mealEntries[e.meal] = [];
-      mealEntries[e.meal].push(e);
+      if (['breakfast', 'lunch', 'dinner', 'snacks'].includes(e.meal)) {
+        mealTotals[e.meal] = (mealTotals[e.meal] || 0) + cals;
+        if (!mealEntries[e.meal]) mealEntries[e.meal] = [];
+        mealEntries[e.meal].push(e);
+      }
     });
 
     // Round
@@ -302,27 +320,54 @@
 
     // Meal sections
     ['breakfast', 'lunch', 'dinner', 'snacks'].forEach((meal) => {
-      const calsEl = $(`#cals-${meal}`);
-      const itemsEl = $(`#items-${meal}`);
-      calsEl.textContent = Math.round(mealTotals[meal]) + ' kcal';
-      itemsEl.innerHTML = '';
+      const calsEl = document.getElementById(`cals-${meal}`);
+      const itemsEl = document.getElementById(`items-${meal}`);
+      if (calsEl && itemsEl) {
+        calsEl.textContent = Math.round(mealTotals[meal] || 0) + ' kcal';
+        itemsEl.innerHTML = '';
 
-      (mealEntries[meal] || []).forEach((entry) => {
-        const servings = entry.servings || 1;
-        const div = document.createElement('div');
-        div.className = 'food-item';
-        div.innerHTML = `
-          <div class="food-item-info">
-            <div class="food-item-name">${escapeHtml(entry.name)}${servings > 1 ? ` <span style="color:var(--text-tertiary); font-size:0.7rem">&times;${servings}</span>` : ''}</div>
-            <div class="food-item-macros">P: ${Math.round(entry.protein * servings)}g · C: ${Math.round(entry.carbs * servings)}g · F: ${Math.round(entry.fat * servings)}g</div>
-          </div>
-          <span class="food-item-cals">${Math.round(entry.calories * servings)} kcal</span>
-          <button class="food-item-delete" data-id="${entry.id}" title="Delete entry">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-          </button>
-        `;
-        itemsEl.appendChild(div);
-      });
+        (mealEntries[meal] || []).forEach((entry) => {
+          const servings = entry.servings || 1;
+          const div = document.createElement('div');
+          div.className = 'food-item';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'food-item-info';
+
+          const nameDiv = document.createElement('div');
+          nameDiv.className = 'food-item-name';
+          nameDiv.textContent = entry.name;
+          if (servings > 1) {
+            const servingsSpan = document.createElement('span');
+            servingsSpan.style.color = 'var(--text-tertiary)';
+            servingsSpan.style.fontSize = '0.7rem';
+            servingsSpan.innerHTML = ` &times;${Number(servings)}`;
+            nameDiv.appendChild(servingsSpan);
+          }
+
+          const macrosDiv = document.createElement('div');
+          macrosDiv.className = 'food-item-macros';
+          macrosDiv.textContent = `P: ${Math.round(entry.protein * servings)}g · C: ${Math.round(entry.carbs * servings)}g · F: ${Math.round(entry.fat * servings)}g`;
+
+          infoDiv.appendChild(nameDiv);
+          infoDiv.appendChild(macrosDiv);
+
+          const calsSpan = document.createElement('span');
+          calsSpan.className = 'food-item-cals';
+          calsSpan.textContent = `${Math.round(entry.calories * servings)} kcal`;
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.className = 'food-item-delete';
+          deleteBtn.setAttribute('data-id', entry.id);
+          deleteBtn.setAttribute('title', 'Delete entry');
+          deleteBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+          div.appendChild(infoDiv);
+          div.appendChild(calsSpan);
+          div.appendChild(deleteBtn);
+          itemsEl.appendChild(div);
+        });
+      }
     });
 
     // Empty state
@@ -414,15 +459,31 @@
       const isOver = day.calories > settings.calorieGoal;
       const div = document.createElement('div');
       div.className = 'history-day';
-      div.innerHTML = `
-        <span class="history-day-date">${formatDate(day.date)}</span>
-        <div class="history-day-info">
-          <span class="history-day-cals">${day.calories} kcal</span>
-          <div class="history-day-bar-track">
-            <div class="history-day-bar-fill ${isOver ? 'over' : ''}" style="width: ${percent}%"></div>
-          </div>
-        </div>
-      `;
+
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'history-day-date';
+      dateSpan.textContent = formatDate(day.date);
+
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'history-day-info';
+
+      const calsSpan = document.createElement('span');
+      calsSpan.className = 'history-day-cals';
+      calsSpan.textContent = `${day.calories} kcal`;
+
+      const barTrack = document.createElement('div');
+      barTrack.className = 'history-day-bar-track';
+
+      const barFill = document.createElement('div');
+      barFill.className = `history-day-bar-fill ${isOver ? 'over' : ''}`;
+      barFill.style.width = `${percent}%`;
+
+      barTrack.appendChild(barFill);
+      infoDiv.appendChild(calsSpan);
+      infoDiv.appendChild(barTrack);
+
+      div.appendChild(dateSpan);
+      div.appendChild(infoDiv);
       DOM.historyList.appendChild(div);
     });
   }
@@ -478,7 +539,7 @@
 
     // Goal line
     const goalY = padTop + chartH * (1 - goal / maxVal);
-    ctx.strokeStyle = 'rgba(99,102,241,0.3)';
+    ctx.strokeStyle = 'rgba(99,102,241,0.25)';
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(padLeft, goalY);
@@ -486,7 +547,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(99,102,241,0.5)';
+    ctx.fillStyle = 'rgba(99,102,241,0.4)';
     ctx.font = '9px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('Goal', W - padRight + 4, goalY + 3);
@@ -505,13 +566,13 @@
 
     // Area gradient
     const grad = ctx.createLinearGradient(0, padTop, 0, H - padBottom);
-    grad.addColorStop(0, 'rgba(99,102,241,0.25)');
+    grad.addColorStop(0, 'rgba(99,102,241,0.2)');
     grad.addColorStop(1, 'rgba(99,102,241,0)');
 
     ctx.beginPath();
     ctx.moveTo(points[0].x, H - padBottom);
     points.forEach((p) => ctx.lineTo(p.x, p.y));
-    ctx.lineTo(points[points.length - 1].x, H - padBottom);
+    ctx.lineTo(points.at(-1).x, H - padBottom);
     ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();

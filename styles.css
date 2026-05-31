@@ -4,28 +4,23 @@
 
 /* ---------- CSS Variables / Design Tokens ---------- */
 :root {
-  /* Backgrounds */
-  --bg-body: #0c0c14;
-  --bg-surface: rgba(18, 18, 30, 0.85);
-  --bg-surface-hover: rgba(28, 28, 45, 0.9);
-  --bg-card: rgba(22, 22, 38, 0.75);
+  /* ===== 60% — DOMINANT (Backgrounds) ===== */
+  --bg-body: #070710;
+  --bg-surface: rgba(12, 12, 26, 0.85);
+  --bg-surface-hover: rgba(22, 22, 42, 0.9);
+  --bg-card: rgba(16, 16, 34, 0.75);
   --bg-card-border: rgba(255, 255, 255, 0.06);
   --bg-input: rgba(255, 255, 255, 0.04);
   --bg-input-focus: rgba(255, 255, 255, 0.07);
 
-  /* Text */
-  --text-primary: #f0f0f5;
-  --text-secondary: rgba(240, 240, 245, 0.55);
-  --text-tertiary: rgba(240, 240, 245, 0.35);
+  /* ===== 30% — SECONDARY (Text, Surfaces, Supporting UI) ===== */
+  --text-primary: #ececf5;
+  --text-secondary: rgba(236, 236, 245, 0.55);
+  --text-tertiary: rgba(236, 236, 245, 0.35);
 
-  /* Accent */
-  --accent: #6366f1;
-  --accent-light: #818cf8;
-  --accent-glow: rgba(99, 102, 241, 0.25);
-
-  /* Macros */
-  --protein: #6366f1;
-  --protein-glow: rgba(99, 102, 241, 0.2);
+  /* Macros — 30% layer (distinct supporting colors) */
+  --protein: #5a6ea0;
+  --protein-glow: rgba(90, 110, 160, 0.2);
   --carbs: #f59e0b;
   --carbs-glow: rgba(245, 158, 11, 0.2);
   --fat: #ec4899;
@@ -36,6 +31,11 @@
   --danger: #ef4444;
   --warning: #f59e0b;
 
+  /* ===== 10% — ACCENT (CTAs, Highlights, Key Data) ===== */
+  --accent: #6366f1;
+  --accent-light: #818cf8;
+  --accent-glow: rgba(99, 102, 241, 0.25);
+
   /* Layout */
   --header-h: 64px;
   --radius-sm: 8px;
@@ -44,7 +44,7 @@
   --radius-xl: 28px;
 
   /* Shadows */
-  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.15);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.2);
   --shadow-glow: 0 0 40px rgba(99, 102, 241, 0.08);
 
   /* Transitions */
@@ -84,7 +84,7 @@ body::before {
   left: -10%;
   width: 60%;
   height: 60%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.06) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -95,7 +95,7 @@ body::after {
   right: -10%;
   width: 50%;
   height: 50%;
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.05) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.03) 0%, transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -122,7 +122,7 @@ body::after {
   left: 0;
   right: 0;
   height: var(--header-h);
-  background: rgba(12, 12, 20, 0.8);
+  background: rgba(7, 7, 16, 0.8);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -290,7 +290,7 @@ body::after {
   stroke-dasharray: 534.07;
   stroke-dashoffset: 534.07;
   transition: stroke-dashoffset 1s var(--ease-out);
-  filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.4));
+  filter: drop-shadow(0 0 6px rgba(99, 102, 241, 0.3));
 }
 
 .ring-text {
@@ -307,7 +307,7 @@ body::after {
   font-weight: 800;
   letter-spacing: -1px;
   line-height: 1;
-  background: linear-gradient(135deg, #f0f0f5, #c4b5fd);
+  background: linear-gradient(135deg, var(--text-primary), #b8b8d8);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -436,7 +436,7 @@ body::after {
 }
 
 .protein-fill {
-  background: linear-gradient(90deg, var(--protein), #818cf8);
+  background: linear-gradient(90deg, var(--protein), #7a8ec0);
 }
 
 .carbs-fill {
@@ -671,13 +671,13 @@ body::after {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  background: linear-gradient(135deg, var(--accent), #7c3aed);
   color: #fff;
   box-shadow: 0 2px 12px rgba(99, 102, 241, 0.3);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #7c80f5, #8b5cf6);
+  background: linear-gradient(135deg, var(--accent-light), #8b5cf6);
   box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
   transform: translateY(-1px);
 }
@@ -1009,7 +1009,7 @@ body::after {
 .history-day-bar-fill {
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, #6366f1, #a855f7);
+  background: linear-gradient(90deg, var(--accent), #a855f7);
   transition: width 0.6s var(--ease-out);
 }
 
